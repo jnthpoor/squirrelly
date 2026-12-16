@@ -1,11 +1,7 @@
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import { Outlet } from 'react-router-dom';
-import {
-  ApolloClient,
-  InMemoryCache,
-  ApolloProvider,
-} from '@apollo/client';
+import { Outlet, ScrollRestoration } from 'react-router-dom';
+import { ApolloClient, InMemoryCache, ApolloProvider } from '@apollo/client';
 
 const client = new ApolloClient({
   uri: '/graphql',
@@ -14,14 +10,15 @@ const client = new ApolloClient({
 
 const App: React.FC = () => {
   return (
-      <ApolloProvider client={client}>
-     <div className="flex flex-col min-h-screen">
+    <ApolloProvider client={client}>
+      <div className="flex min-h-screen flex-col">
         <Navbar />
         <main className="flex-grow">
           <Outlet />
         </main>
+        <Footer />
       </div>
-      <Footer />
+      <ScrollRestoration />
     </ApolloProvider>
   );
 };

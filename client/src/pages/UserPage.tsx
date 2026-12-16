@@ -1,159 +1,129 @@
-import { useEffect, useState, ChangeEvent, useRef } from 'react';
-import { useQuery, useMutation } from '@apollo/client';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/components/ui/dropdown-menu';
-import editIcon from '@/assets/edit-icon.svg';
-import styles from './User.module.css';
+import { useRef, useState, type ChangeEvent } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import SquirrelCard from '@/components/SquirrelCard';
-import { squirrelImages } from '@/utils/squirrelImage';
-import { GET_USER_FAVORITES } from '@/utils/queries';
-import { ADD_FAV_SQUIRREL } from '@/utils/mutations';
+import StatusNote from '@/components/StatusNote';
+import defaultAvatar from '@/assets/useravatar.svg';
+import { useFavorites } from '@/lib/useFavorites';
+import { getSessionUser, updateSessionUser } from '@/lib/session';
 
-interface Squirrel {
-  userUUID: string;
-  squirrelUUID: string;
-  squirrelName: string;
-  primaryFurColor: string;
-  age: string;
-  actions: string[];
-  location: string;
-}
+const AVATAR_SIZE = 256;
 
-interface UserData {
-  username: string;
-  email: string;
-  bio?: string;
-  avatarUrl?: string;
-  favorites?: Squirrel[];
-}
+// Shrink the chosen picture and store it as text, so it survives a page reload.
+const toAvatarDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    image.onload = () => {
+      const side = Math.min(image.width, image.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = AVATAR_SIZE;
+      canvas
+        .getContext('2d')
+        ?.drawImage(
+          image,
+          (image.width - side) / 2,
+          (image.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          AVATAR_SIZE,
+          AVATAR_SIZE
+        );
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('That file is not an image we can read.'));
+    };
+    image.src = url;
+  });
 
 const User: React.FC = () => {
-  const storedUserProfile = localStorage.getItem("userProfile");
-  const userProfile = storedUserProfile ? JSON.parse(storedUserProfile) : null;
-  const username = userProfile.username;
-
-  
-  
-  const [user, setUser] = useState<UserData | null>(null);
+  const [user, setUser] = useState(getSessionUser);
+  const [avatarError, setAvatarError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { favorites, ids, toggle, loading, error } = useFavorites();
 
-  useEffect(() => {
-    const storedProfile = localStorage.getItem('userProfile');
-    if (storedProfile) {
-      setUser(JSON.parse(storedProfile));
-    }
-  }, []);
+  if (!user) return <Navigate to="/login" replace />;
 
-  
-  const { loading, data, error, refetch } = useQuery(GET_USER_FAVORITES, {
-    variables: { username },
-    skip: !user, 
-  });
-
-  const [onToggleFavorite] = useMutation(ADD_FAV_SQUIRREL, {
-    onCompleted: () => refetch(),
-  });
-
-  
-  const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const newAvatarUrl = URL.createObjectURL(file);
-
-      if (user) {
-        const updatedUser = { ...user, avatarUrl: newAvatarUrl };
-        setUser(updatedUser);
-        localStorage.setItem('userProfile', JSON.stringify(updatedUser));
-      }
-    }
-  };
-
-  
-  if (!user) {
-    return <div className="p-8">No user data available</div>;
-  }
-
-  if (loading) return <p>Loading...</p>;
-  if (error) return <p>Error loading favorites.</p>;
-
-  const favoritedSquirrels = data?.getUserFavorites || [];
-
-  const handleToggleFavorite = async (squirrelUUID: string) => {
+  const handleAvatarChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarError('');
     try {
-      await onToggleFavorite({ variables: { username, squirrelUUID } });
-    } catch (error) {
-      console.error("Error", error);
+      const avatarUrl = await toAvatarDataUrl(file);
+      setUser(updateSessionUser({ avatarUrl }));
+    } catch (err) {
+      setAvatarError(err instanceof Error ? err.message : 'Could not use that picture.');
     }
   };
+
+  // Blob links saved by older versions stop working after a reload.
+  const avatar = user.avatarUrl && user.avatarUrl.startsWith('data:') ? user.avatarUrl : defaultAvatar;
+  const shown = favorites.filter((s) => ids.has(s.squirrelUUID));
 
   return (
-    <div className="container mx-auto min-h-screen p-4">
-      <div className="relative h-64 bg-gradient-to-r from-amber-100 to-amber-200 rounded mb-4">
-        <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
-          <div className="relative inline-block">
-            <img
-              src={user.avatarUrl || '/default-avatar.png'}
-              className="h-52 w-52 object-cover rounded-full border-4 border-white shadow-lg"
-            />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className={styles.avatarEditButton}>
-                  <img src={editIcon} alt="Edit Avatar" className="h-4 w-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem asChild>
-                  <label
-                    onClick={() => fileInputRef.current?.click()}
-                    className="cursor-pointer"
-                  >
-                    Edit Avatar
-                  </label>
-                </DropdownMenuItem>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  className="hidden"
-                  onChange={handleAvatarChange}
-                />
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <section className="sheet mx-auto flex max-w-3xl flex-col items-center gap-6 p-6 sm:flex-row sm:items-start">
+        <div className="flex-none text-center">
+          <img
+            src={avatar}
+            alt=""
+            className="h-36 w-36 rounded-full border-2 border-ink bg-paper-deep object-cover"
+          />
+          <button type="button" className="link caps mt-3 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+            Change photo
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
         </div>
-      </div>
+        <div className="min-w-0 flex-1 text-center sm:text-left">
+          <p className="caps">Official squirrel sighter</p>
+          <h1 className="display mt-1 break-words text-7xl">{user.username}</h1>
+          <p className="mt-2 text-sm text-ink-soft">{user.email}</p>
+          {user.bio && <p className="mt-3">{user.bio}</p>}
+          <p className="mt-4">
+            <span className="stamp">
+              {shown.length} {shown.length === 1 ? 'favorite' : 'favorites'} on file
+            </span>
+          </p>
+          {avatarError && (
+            <p className="notice mt-4" role="alert">
+              {avatarError}
+            </p>
+          )}
+        </div>
+      </section>
 
-      <div className="mt-20 text-center">
-        <h1 className="text-3xl font-bold mb-2">Welcome, {user.username}</h1>
-        {user.bio && <p className="text-gray-700 mb-4">{user.bio}</p>}
-      </div>
+      <h2 className="display mt-12 border-b-2 border-ink pb-2 text-5xl">My favorite squirrels</h2>
 
-      <div className="mt-12">
-        <h2 className="text-2xl font-bold mb-4 text-center">My Favorite Squirrels</h2>
-        {favoritedSquirrels.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {favoritedSquirrels.map((squirrel: Squirrel, index: number) => (
-              <SquirrelCard
-                key={squirrel.squirrelUUID}
-                squirrelUUID={squirrel.squirrelUUID}
-                squirrelName={squirrel.squirrelName}
-                primaryFurColor={squirrel.primaryFurColor}
-                age={squirrel.age}
-                location={squirrel.location}
-                actions={squirrel.actions}
-                isFavorited={true}                                 
-                onToggleFavorite={handleToggleFavorite}
-                squirrelImage={squirrelImages[index % squirrelImages.length]}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="text-center text-gray-600">You haven't favorited any squirrels yet.</p>
-        )}
-      </div>
+      {loading ? (
+        <StatusNote title="Checking your files" />
+      ) : error ? (
+        <StatusNote title="Favorites unavailable" tone="alert">
+          We could not load your favorites. Try logging out and back in.
+        </StatusNote>
+      ) : shown.length === 0 ? (
+        <StatusNote title="Nothing on file yet">
+          <p>Tap the heart on any squirrel to keep it here.</p>
+          <Link to="/" className="btn mt-4">
+            Browse the roster
+          </Link>
+        </StatusNote>
+      ) : (
+        <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((squirrel) => (
+            <SquirrelCard key={squirrel.squirrelUUID} squirrel={squirrel} isFavorited onToggleFavorite={toggle} />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

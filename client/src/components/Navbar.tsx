@@ -1,85 +1,68 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import squirrelIcon from '@/assets/squirrel.svg';
-import userIcon from '@/assets/useravatar.svg';
-import styles from './Navbar.module.css';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/components/ui/dropdown-menu';
+import { getSessionUser, signOut } from '@/lib/session';
 
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  `caps px-1 py-1 border-b-2 ${isActive ? 'border-ink' : 'border-transparent hover:border-ink'}`;
+
+/** The masthead: a notice strip, the wordmark, and the navigation row. */
 const Navbar: React.FC = () => {
-  const token = localStorage.getItem('loginToken');
-
-  const location = useLocation();
+  const user = getSessionUser();
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem('loginToken');
+    signOut();
     navigate('/login');
   };
 
   return (
-    <nav className="flex items-center justify-between p-4 bg-gradient-to-r from-amber-50 to-amber-200">
-      <div className="flex items-center space-x-2">
-        <Link to="/">
-        <img src={squirrelIcon} alt="Squirrel Logo"
-         className={`"h-10 w-10 cursor-pointer ${styles.squirrelIcon}`} />
+    <header>
+      <p className="caps bg-ink px-4 py-2 text-center text-paper">
+        Data from the 2018 Central Park Squirrel Census · October 6 to 20, 2018
+      </p>
+
+      <div className="mx-auto max-w-6xl px-4 pt-8 text-center">
+        <Link to="/" className="inline-flex items-center gap-3 sm:gap-5" aria-label="Squirrelly home">
+          <img src={squirrelIcon} alt="" className="h-14 w-14 sm:h-20 sm:w-20" />
+          <span className="display text-7xl sm:text-9xl">Squirrelly</span>
         </Link>
-        <Link to="/" className="cursor-pointer">
-          <span
-            className="text-5xl"
-            style={{ fontFamily: "'Bagel Fat One', cursive", color: 'var(--primary)' }}
-          >
-            Squirrelly
-          </span>
-        </Link>
+        <p className="caps mt-3 !text-[0.8rem] sm:!text-sm">A field guide to the squirrels of Central Park</p>
+        <div className="dots mt-4" aria-hidden="true" />
       </div>
-      <div className="flex space-x-4">
-       
-        <Link to="/about">
-          <Button variant="link" 
-           style={{ fontFamily: "'Bagel Fat One', cursive", color: 'var(--primary)' }}
-          className={`${styles.navbarButton} text-xl`}>About Us</Button>
-        </Link>
-        {!token && location.pathname !== "/signin" && (
-          <Link to="/login">
-            <Button variant="link"
-            style={{ fontFamily: "'Bagel Fat One', cursive", color: 'var(--primary)' }}
-            className={`${styles.navbarButton} text-xl`}>Log In</Button>
-          </Link>
-        )}
-         {token && (
+
+      <div className="mx-auto mt-5 max-w-6xl px-4">
+      <nav
+        aria-label="Main"
+        className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 border-y-2 border-ink py-3"
+      >
+        <NavLink to="/" end className={navLink}>
+          The Roster
+        </NavLink>
+        <NavLink to="/about" className={navLink}>
+          About
+        </NavLink>
+        {user ? (
           <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="link" className={styles.navbarButton}>
-                  <img
-                    src={userIcon}
-                    alt="User Icon"
-                    className={`"h-10 w-10 cursor-pointer ${styles.squirrelIcon}`}
-                  />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                className="w-46 mt-1 mr-1 bg-amber-50">
-              <DropdownMenuItem asChild
-                className="hover:text-amber-700">
-                  <Link to="/user">My profile</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                className="hover:text-amber-700"
-                onClick={handleLogout}>
-                  Logout
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NavLink to="/user" className={navLink}>
+              My Favorites
+            </NavLink>
+            <button type="button" onClick={handleLogout} className={`${navLink({ isActive: false })} cursor-pointer`}>
+              Log out
+            </button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/login" className={navLink}>
+              Log in
+            </NavLink>
+            <NavLink to="/signup" className={navLink}>
+              Become a sighter
+            </NavLink>
           </>
         )}
+      </nav>
       </div>
-    </nav>
+    </header>
   );
 };
 

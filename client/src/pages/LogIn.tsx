@@ -1,80 +1,86 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useMutation } from '@apollo/client';
+import { LOGIN } from '@/utils/mutations';
+import { signIn } from '@/lib/session';
 
-const SignIn: React.FC = () => {
-  const [email, setEmail]         = useState('');
-  const [password, setPassword]   = useState('');
-  const [error, setError]       = useState('');
+const LogIn: React.FC = () => {
+  const [login, { loading }] = useMutation(LOGIN);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!email || !password) {
-      setError('⚠ Please fill out all fields.');
+      setError('Please fill out both fields.');
       return;
     }
     setError('');
 
-    const storedProfile = localStorage.getItem('userProfile');
-    if (storedProfile) {
-      const userProfile = JSON.parse(storedProfile);
-      if (userProfile.email === email && userProfile.password === password) {
-        // On successful login, store a dummy token.
-        localStorage.setItem('loginToken', 'dummy-token');
-        navigate('/user');
-      } else {
-        alert('Invalid email or password');
-      }
-    } else {
-      alert('No user registered. Please sign up first.');
+    try {
+      const { data } = await login({ variables: { email: email.trim(), password } });
+      signIn(data.login);
+      navigate('/user');
+    } catch (err) {
+      console.error('Error signing in:', err);
+      setError('That email and password do not match an account.');
     }
   };
 
   return (
-    <div className="flex justify-center pt-4 mt-25">
-    <div className="bg-white p-8 rounded-lg shadow-2xl w-full max-w-lg relative z-50">
-      <h2 className="text-3xl text-center text-gray-900 mb-6">Welcome back!</h2>
-      <form onSubmit={handleSignIn} className="space-y-4">
-        <div className="flex flex-col gap-3">
-          <input 
-            id="email"
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            className="border p-2 block w-full"
-          />
-        </div>
-        <div className="flex flex-col gap-3">
-          <input   
-            id="password"
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            className="border p-2 block w-full"
-          />
-        </div>
-        {error && (
-          <p className="text-red-500 text-sm">{error}</p>
-        )}
-        <button 
-          type="submit" 
-          className="block mx-auto w-1/2 px-4 py-2 rounded"
-        >
-          Sign In
-        </button>
-        <p className="text-center text-gray-600 text-sm">
-          Don't have an account?{" "}
-          <Link to="/signup" className="text-amber-600 hover:underline">
-            Sign up here
-          </Link>
-        </p>
-      </form>
-    </div>
+    <div className="mx-auto max-w-md px-4 py-12">
+      <div className="sheet p-8">
+        <p className="caps text-center">Sighters only</p>
+        <h1 className="display mt-2 text-center text-6xl">Welcome back</h1>
+        <div className="dots my-5" aria-hidden="true" />
+        <form onSubmit={handleSignIn} className="space-y-4" noValidate>
+          <div>
+            <label htmlFor="email" className="caps">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="field mt-1"
+            />
+          </div>
+          <div>
+            <label htmlFor="password" className="caps">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="field mt-1"
+            />
+          </div>
+          {error && (
+            <p className="notice" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primary w-full" disabled={loading}>
+            {loading ? 'Checking...' : 'Log in'}
+          </button>
+          <p className="text-center text-sm">
+            New here?{' '}
+            <Link to="/signup" className="link">
+              Become a sighter
+            </Link>
+          </p>
+        </form>
+      </div>
     </div>
   );
 };
 
-export default SignIn;
+export default LogIn;
