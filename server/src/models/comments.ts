@@ -4,6 +4,7 @@ export interface IComment extends Document {
     squirrelUUID: string;
     textContent: string;
     username: string;
+    createdAt?: Date;
 }
 
 const commentSchema = new Schema<IComment>({
@@ -18,7 +19,7 @@ const commentSchema = new Schema<IComment>({
         username: {
             type: String,
         },
-});
+}, { timestamps: true });
 
 export interface IComments extends Document {
     arrayOfComments: IComment[];

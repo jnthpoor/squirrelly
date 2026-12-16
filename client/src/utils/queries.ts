@@ -1,48 +1,63 @@
-import { gql } from '@apollo/client'
+import { gql } from '@apollo/client';
 
-//queries to get / eventually display squirrel information
-export const GET_SQUIRRELS = gql`
-query GetSquirrels {
-  getSquirrels {
+// The fields every list, card, and map dot needs.
+const SQUIRREL_SUMMARY = gql`
+  fragment SquirrelSummary on Squirrel {
     squirrelUUID
     squirrelName
     primaryFurColor
     age
     actions
     location
+    hectare
+    shift
+    date
+    x
+    y
   }
-}`
+`;
+
+export const GET_SQUIRRELS = gql`
+  query GetSquirrels {
+    getSquirrels {
+      ...SquirrelSummary
+    }
+  }
+  ${SQUIRREL_SUMMARY}
+`;
 
 export const GET_SINGLE_SQUIRREL = gql`
-query getSingleSquirrel($_id: ID!) {
-  getSingleSquirrel(_id: $_id) {
-    squirrelUUID
-    squirrelName
-    primaryFurColor
-    age
-    actions
-    location
+  query GetSingleSquirrel($_id: ID!) {
+    getSingleSquirrel(_id: $_id) {
+      ...SquirrelSummary
+      highlightFurColor
+      sounds
+      tailSignals
+      humanReactions
+      specificLocation
+      otherActivities
+    }
   }
-}`
+  ${SQUIRREL_SUMMARY}
+`;
 
 export const FIND_COMMENTS = gql`
-query FindComments($id: ID!) {
-  findComments(_id: $_id) {
-    _id
-    squirrelUUID
-    textContent
-    username
+  query FindComments($_id: ID!) {
+    findComments(_id: $_id) {
+      _id
+      squirrelUUID
+      textContent
+      username
+      createdAt
+    }
   }
-}`
+`;
 
 export const GET_USER_FAVORITES = gql`
-query GetUserFavorites($username: String!) {
-  getUserFavorites(username: $username) {
-     squirrelUUID
-     squirrelName
-     primaryFurColor
-     age
-     actions
-     location
+  query GetUserFavorites($username: String!) {
+    getUserFavorites(username: $username) {
+      ...SquirrelSummary
     }
-  }`
+  }
+  ${SQUIRREL_SUMMARY}
+`;

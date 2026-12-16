@@ -4,6 +4,7 @@ export interface IUser extends Document {
     username: string;
     email: string;
     password: string;
+    bio?: string;
     searchhistory?: string[];
     favSquirrels?: string[];
     // favSquirrels: [{ type: Schema.Types.ObjectId, ref: "FavSquirrels" }],
@@ -25,6 +26,11 @@ const userSchema = new Schema<IUser>({
     password: {
         type: String,
         required: true,
+    },
+    bio: {
+        type: String,
+        default: '',
+        maxlength: 500,
     },
     searchhistory: [String],
     favSquirrels: [String],

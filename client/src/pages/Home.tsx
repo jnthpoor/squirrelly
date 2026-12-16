@@ -1,125 +1,248 @@
-import React, { useState } from "react";
-import { useQuery, useMutation } from "@apollo/client";
-import SearchBar from "@/components/SearchBar";
-import SquirrelCard from "@/components/SquirrelCard";
-import { GET_SQUIRRELS, GET_USER_FAVORITES } from "@/utils/queries";
-import { ADD_FAV_SQUIRREL } from "@/utils/mutations";
-import { squirrelImages } from "@/utils/squirrelImages";
+import { useMemo } from 'react';
+import { useQuery } from '@apollo/client';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import SquirrelCard from '@/components/SquirrelCard';
+import ParkMap from '@/components/ParkMap';
+import Tally from '@/components/Tally';
+import StatusNote from '@/components/StatusNote';
+import { GET_SQUIRRELS } from '@/utils/queries';
+import { useFavorites } from '@/lib/useFavorites';
+import { ACTIONS, FUR_COLORS, furFill, type Squirrel } from '@/lib/squirrels';
 
-interface Squirrel {
-  squirrelUUID: string;
-  squirrelName: string;
-  primaryFurColor: string;
-  age: string;
-  actions: string[];
-  location: string;
-  isFavorited: boolean;
-}
+const PAGE_SIZE = 12;
 
 const Home: React.FC = () => {
+  const navigate = useNavigate();
+  const { loading, error, data, refetch } = useQuery(GET_SQUIRRELS);
+  const { ids: favoriteIds, toggle, signedIn } = useFavorites();
 
-  const storedUserProfile = localStorage.getItem("userProfile");
-  const userProfile = storedUserProfile ? JSON.parse(storedUserProfile) : null;
-  const username = userProfile ? userProfile.username : "";
+  // Filters live in the address bar, so the back button and shared links keep them.
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const fur = params.get('fur') ?? '';
+  const age = params.get('age') ?? '';
+  const shift = params.get('shift') ?? '';
+  const action = params.get('doing') ?? '';
+  const favoritesOnly = params.get('fav') === '1';
+  const view = params.get('view') === 'map' ? 'map' : 'cards';
+  const page = Math.max(1, Number(params.get('page')) || 1);
 
-  const { loading: squirrelsLoading, data: squirrelsData } = useQuery(GET_SQUIRRELS);
-  const { loading: favoritesLoading, data: favoritesData, refetch } = useQuery(GET_USER_FAVORITES, {
-    variables: { username },
-  });
-  const [addFavSquirrel] = useMutation(ADD_FAV_SQUIRREL, {
-    onCompleted: () => refetch(),
-  });
+  const setParam = (key: string, value: string, keepPage = false) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        if (!keepPage && key !== 'page') next.delete('page');
+        return next;
+      },
+      { replace: key === 'q', preventScrollReset: true }
+    );
+  };
 
-  const [searchResults, setSearchResults] = useState<Squirrel[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const squirrels: Squirrel[] = useMemo(() => data?.getSquirrels ?? [], [data]);
 
-  if (squirrelsLoading || favoritesLoading) {
-    return <div>Loading...</div>;
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return squirrels.filter(
+      (s) =>
+        (!needle ||
+          s.squirrelName.toLowerCase().includes(needle) ||
+          s.squirrelUUID.toLowerCase().includes(needle) ||
+          s.hectare.toLowerCase() === needle) &&
+        (!fur || s.primaryFurColor === fur) &&
+        (!age || s.age === age) &&
+        (!shift || s.shift === shift) &&
+        (!action || s.actions.includes(action)) &&
+        (!favoritesOnly || favoriteIds.has(s.squirrelUUID))
+    );
+  }, [squirrels, q, fur, age, shift, action, favoritesOnly, favoriteIds]);
+
+  if (loading) {
+    return <StatusNote title="Counting squirrels">Fetching the census from NYC Open Data.</StatusNote>;
   }
 
-  const SquirrelArray: Squirrel[] = squirrelsData?.getSquirrels || [];
-  const userFavorites: string[] =
-    favoritesData?.getUserFavorites?.map((sq: { squirrelUUID: string }) => sq.squirrelUUID) || [];
-
-  const dataToDisplay = searchResults.length > 0 ? searchResults : SquirrelArray;
-
-  const pageSize = 6;
-  const totalPages = Math.ceil(SquirrelArray.length / pageSize);
-  const startIndex = (currentPage - 1) * pageSize;
-  const currentSquirrels =
-    searchResults.length > 0 ? dataToDisplay : SquirrelArray.slice(startIndex, startIndex + pageSize);
-
-  const shuffledImages = [...squirrelImages].sort(() => Math.random() - 0.5);
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) setCurrentPage((prev) => prev - 1);
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) setCurrentPage((prev) => prev + 1);
-  };
-
-  const handleToggleFavorite = async (squirrelUUID: string) => {
-    await addFavSquirrel({ variables: { username, squirrelUUID } });
-  };
-
-  const handleSearchQuery = (query: string) => {
-    if (!query) {
-      setSearchResults([]);
-      setCurrentPage(1);
-      return;
-    }
-    const filtered = SquirrelArray.filter((squirrel) =>
-      squirrel.squirrelName.toLowerCase().includes(query.toLowerCase())
+  if (error) {
+    return (
+      <StatusNote title="The census is out" tone="alert">
+        <p>We could not load the sightings. The data service may be down.</p>
+        <button type="button" className="btn mt-4" onClick={() => refetch()}>
+          Try again
+        </button>
+      </StatusNote>
     );
-    setSearchResults(filtered);
-    setCurrentPage(1);
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const hasFilters = Boolean(q || fur || age || shift || action || favoritesOnly);
+
+  const goToPage = (next: number) => {
+    setParam('page', next > 1 ? String(next) : '');
+    document.getElementById('roster')?.scrollIntoView();
   };
+
+  const chip = (key: string, value: string, current: string, label: React.ReactNode) => (
+    <button
+      key={value}
+      type="button"
+      className="btn !px-3 !py-1.5"
+      aria-pressed={current === value}
+      onClick={() => setParam(key, current === value ? '' : value)}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div className="container mx-auto p-8 min-h-screen">
-      <div className="mb-8">
-        <SearchBar onSearch={handleSearchQuery} />
-      </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {currentSquirrels.map((squirrel, index) => (
-          <SquirrelCard
-            key={squirrel.squirrelUUID}
-            squirrelUUID={squirrel.squirrelUUID}
-            squirrelName={squirrel.squirrelName}
-            squirrelImage={shuffledImages[index % shuffledImages.length]}
-            primaryFurColor={squirrel.primaryFurColor}
-            age={squirrel.age}
-            actions={squirrel.actions}
-            location={squirrel.location}
-            isFavorited={userFavorites.includes(squirrel.squirrelUUID)}
-            onToggleFavorite={handleToggleFavorite}
-          />
-        ))}
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <Tally squirrels={squirrels} />
 
-      {searchResults.length === 0 && (
-        <div className="flex justify-center items-center mt-8 gap-4">
-          <button
-            onClick={handlePrevPage}
-            disabled={currentPage === 1}
-            style={{ fontFamily: "'Bagel Fat One', cursive", color: "var(--primary)" }}
-            className="px-4 py-2 bg-gray-300 text-gray-800 rounded disabled:opacity-50"
-          >
-            &lt;
-          </button>
-          <span className="text-lg">
-            Page {currentPage} of {totalPages}
-          </span>
-          <button
-            onClick={handleNextPage}
-            disabled={currentPage === totalPages}
-            style={{ fontFamily: "'Bagel Fat One', cursive", color: "var(--primary)" }}
-            className="px-4 py-2 bg-gray-300 text-gray-800 rounded disabled:opacity-50"
-          >
-            &gt;
-          </button>
+      <section aria-label="Find a squirrel" className="mt-8">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="sr-only" htmlFor="search">
+            Search by name, squirrel number, or hectare
+          </label>
+          <input
+            id="search"
+            type="search"
+            className="field flex-1"
+            placeholder="Search by name, squirrel number, or hectare (try 13A)"
+            value={q}
+            onChange={(e) => setParam('q', e.target.value)}
+          />
+          <div className="flex" role="group" aria-label="View">
+            <button
+              type="button"
+              className="btn flex-1 !rounded-r-none"
+              aria-pressed={view === 'cards'}
+              onClick={() => setParam('view', '', true)}
+            >
+              Cards
+            </button>
+            <button
+              type="button"
+              className="btn flex-1 !rounded-l-none !border-l-0"
+              aria-pressed={view === 'map'}
+              onClick={() => setParam('view', 'map', true)}
+            >
+              Map
+            </button>
+          </div>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Fur color">
+            <span className="caps">Fur</span>
+            {FUR_COLORS.map((color) =>
+              chip(
+                'fur',
+                color,
+                fur,
+                <>
+                  <span className="swatch" style={{ background: furFill(color) }} />
+                  {color}
+                </>
+              )
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Age">
+            <span className="caps">Age</span>
+            {['Adult', 'Juvenile'].map((value) => chip('age', value, age, value))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Shift">
+            <span className="caps">Shift</span>
+            {['AM', 'PM'].map((value) => chip('shift', value, shift, value))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Activity">
+            <span className="caps">Doing</span>
+            {ACTIONS.map((value) => chip('doing', value, action, value))}
+          </div>
+          {signedIn && (
+            <button
+              type="button"
+              className="btn !px-3 !py-1.5"
+              aria-pressed={favoritesOnly}
+              onClick={() => setParam('fav', favoritesOnly ? '' : '1')}
+            >
+              My favorites only
+            </button>
+          )}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-2">
+          <h2 id="roster" className="display scroll-mt-4 text-5xl">{view === 'map' ? 'The Sightings Map' : 'The Roster'}</h2>
+          <p className="text-sm" aria-live="polite">
+            {filtered.length.toLocaleString()} of {squirrels.length.toLocaleString()} sightings
+            {hasFilters && (
+              <>
+                {' · '}
+                <button type="button" className="link cursor-pointer" onClick={() => setParams(view === 'map' ? { view: 'map' } : {}, { preventScrollReset: true })}>
+                  clear filters
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+      </section>
+
+      {filtered.length === 0 ? (
+        <StatusNote title="No squirrels match">Loosen a filter or clear the search to see the full roster.</StatusNote>
+      ) : view === 'map' ? (
+        <section className="mt-6" aria-label="Sightings map">
+          <div className="overflow-x-auto">
+            <div className="min-w-[720px]">
+              <ParkMap
+                all={squirrels}
+                shown={filtered}
+                favoriteIds={favoriteIds}
+                onSelect={(id) => navigate(`/squirrelprofile/${id}`)}
+              />
+            </div>
+          </div>
+          <p className="mt-3 text-center text-sm text-ink-soft">
+            One dot per sighting, colored by fur. Hover for a name, click to open the field report.
+            {signedIn && ' Your favorites are ringed in red.'} The empty patch is the Reservoir.
+          </p>
+        </section>
+      ) : (
+        <>
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {pageItems.map((squirrel) => (
+              <SquirrelCard
+                key={squirrel.squirrelUUID}
+                squirrel={squirrel}
+                isFavorited={favoriteIds.has(squirrel.squirrelUUID)}
+                onToggleFavorite={toggle}
+              />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <nav aria-label="Pages" className="mt-10 flex items-center justify-center gap-4">
+              <button
+                type="button"
+                className="btn"
+                disabled={currentPage === 1}
+                onClick={() => goToPage(currentPage - 1)}
+              >
+                ← Previous
+              </button>
+              <span className="caps">
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn"
+                disabled={currentPage === totalPages}
+                onClick={() => goToPage(currentPage + 1)}
+              >
+                Next →
+              </button>
+            </nav>
+          )}
+        </>
       )}
     </div>
   );

@@ -11,7 +11,8 @@ router.post("/", async (req: Request, res: Response): Promise<Response> => {
   }
   
   try {
-    const regex = new RegExp(q, "i"); 
+    // Escape user input so it is matched literally, not run as a pattern.
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     const results = await FavSquirrels.find({ squirrelName: { $regex: regex } });
     return res.json(results);
   } catch (err) {

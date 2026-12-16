@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@apollo/client';
 import { ADD_USER } from '@/utils/mutations';
+import { signIn } from '@/lib/session';
+
+const MIN_PASSWORD_LENGTH = 8;
 
 const SignUp: React.FC = () => {
   const [addUser, { loading }] = useMutation(ADD_USER);
@@ -15,102 +18,107 @@ const SignUp: React.FC = () => {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-  
-    if (!username || !email || !password) {
-      setError("⚠ Please fill out all fields.");
+
+    if (!username.trim() || !email.trim() || !password) {
+      setError('Please fill out your name, email, and a password.');
       return;
     }
-  
-    setError("");
-  
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Your password needs at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return;
+    }
+    setError('');
+
     try {
       const { data } = await addUser({
-        variables: { username, email, password },
+        variables: { username: username.trim(), email: email.trim(), password, bio: bio.trim() },
       });
-  
-      console.log("User created:", data);
-  
-      if (data?.createUser) {
-        // Store user profile locally
-        const userProfile = {
-          username,
-          email,
-          bio,
-          password,
-          avatarUrl: "/default-avatar.png",
-        };
-        localStorage.setItem("userProfile", JSON.stringify(userProfile));
-  
-        alert("Registration successful. Please sign in.");
-        navigate("/login");
-      }
+      // A new sighter is signed in right away.
+      signIn(data.createUser);
+      navigate('/user');
     } catch (err) {
-      console.error("Error signing up:", err);
-      setError("⚠ Failed to register. Please try again.");
+      console.error('Error signing up:', err);
+      const message = err instanceof Error ? err.message : '';
+      setError(
+        message.includes('already registered')
+          ? 'That name or email is already registered. Try logging in.'
+          : 'We could not create your account. Please check your details and try again.'
+      );
     }
   };
-  
 
-  return (  
-    <div className="flex justify-center pt-4 mt-25">
-      <div className="bg-white p-8 rounded-lg shadow-2xl w-full max-w-lg relative z-50">
-        <h2 className="text-3xl text-center text-gray-900 mb-6">Create an Account</h2>
-        <form onSubmit={handleSignUp} className="space-y-4">
-          <div className="flex flex-col gap-3">
+  return (
+    <div className="mx-auto max-w-md px-4 py-12">
+      <div className="sheet p-8">
+        <p className="caps text-center">Join the count</p>
+        <h1 className="display mt-2 text-center text-6xl">Become a sighter</h1>
+        <div className="dots my-5" aria-hidden="true" />
+        <form onSubmit={handleSignUp} className="space-y-4" noValidate>
+          <div>
+            <label htmlFor="name" className="caps">
+              Sighter name
+            </label>
             <input
               id="name"
               type="text"
-              placeholder="Name"
+              autoComplete="username"
               value={username}
               onChange={(e) => setName(e.target.value)}
-              className="border p-2 block w-full"
+              className="field mt-1"
             />
           </div>
-          <div className="flex flex-col gap-3">
+          <div>
+            <label htmlFor="email" className="caps">
+              Email
+            </label>
             <input
               id="email"
               type="email"
-              placeholder="Email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="border p-2 block w-full"
+              className="field mt-1"
             />
           </div>
           <div>
+            <label htmlFor="password" className="caps">
+              Password (at least {MIN_PASSWORD_LENGTH} characters)
+            </label>
             <input
               id="password"
               type="password"
-              placeholder="Create a password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="border p-2 block w-full"
+              className="field mt-1"
             />
           </div>
           <div>
-            <label className="pl-2 pb-2 block w-full"
-              htmlFor="bio">Tell us about yourself!</label>
+            <label htmlFor="bio" className="caps">
+              About you (optional)
+            </label>
             <textarea
               id="bio"
+              rows={3}
+              maxLength={500}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="What I like most about squirrels is..."
-              className="border p-2 block w-full"
+              className="field mt-1"
             />
           </div>
           {error && (
-            <p className="text-red-500 text-sm">{error}</p>
+            <p className="notice" role="alert">
+              {error}
+            </p>
           )}
-          {loading && <p className="text-blue-500 text-sm">Registering...</p>}
-          <button
-            type="submit"
-            className="block mx-auto w-1/2 px-4 py-2 rounded"
-          >
-            Sign Up
+          <button type="submit" className="btn btn-primary w-full" disabled={loading}>
+            {loading ? 'Registering...' : 'Sign up'}
           </button>
-          <p className="text-center text-gray-600 text-sm">
-            Already have an account?{" "}
-            <Link to="/login" className="text-amber-600 hover:underline">
-              Login here
+          <p className="text-center text-sm">
+            Already a sighter?{' '}
+            <Link to="/login" className="link">
+              Log in
             </Link>
           </p>
         </form>

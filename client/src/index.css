@@ -4,94 +4,47 @@
 
 @custom-variant dark (&:is(.dark *));
 
-body {
-  @apply bg-amber-50;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
+/*
+ * Design tokens. Everything on screen is built from these:
+ * cream paper, black ink, one red for stamps and alerts,
+ * and three fur colors taken from the census categories.
+ */
+@theme {
+  --color-paper: #fffbf5;
+  --color-paper-deep: #f4ecdf;
+  --color-ink: #141414;
+  --color-ink-soft: #5c5850;
+  --color-stamp: #d42b1e;
+  --color-fur-gray: #8b8f94;
+  --color-fur-cinnamon: #c0651a;
+  --color-fur-black: #141414;
+
+  --font-display: "Stint Ultra Condensed", "Bodoni 72 Smallcaps", "Times New Roman", serif;
+  --font-caps: "Jost", "Futura", "Century Gothic", sans-serif;
+  --font-mono: "Courier Prime", "Courier New", Courier, monospace;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #b45309;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
-}
-
-button {
-  @apply bg-amber-200;
-  @apply text-orange-950;
-  transition: transform 0.3s ease, background-color 0.3s ease;
-}
-
-button:hover {
-  background: #b45309;
-  @apply text-amber-200;
-  transform: scale(1.05);
+  --radius: 0.125rem;
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ink);
+  --primary-foreground: var(--color-paper);
+  --secondary: var(--color-paper-deep);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-paper-deep);
+  --muted-foreground: var(--color-ink-soft);
+  --accent: var(--color-paper-deep);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-stamp);
+  --destructive-foreground: var(--color-paper);
+  --border: var(--color-ink);
+  --input: var(--color-ink);
+  --ring: var(--color-ink);
 }
 
 @theme inline {
@@ -114,40 +67,224 @@ button:hover {
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-xl: var(--radius);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-paper text-ink font-mono;
+    margin: 0;
+    min-height: 100vh;
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-stamp);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 3px;
   }
 }
-body {
-  font-family: "Hanuman", serif;
-  font-weight: 400;
-  
-  /* font-family: "Sniglet", system-ui;
-  font-weight: 400; */
 
-  /* font-family: "Playwrite DE Grund", cursive;
-  font-optical-sizing: auto; */
+/* Primitives. Screens compose these instead of styling one-off elements. */
+@layer components {
+  /* Tall condensed capitals, used for every headline. */
+  .display {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+    line-height: 0.95;
+    font-weight: 400;
+  }
+
+  /* Small widely tracked capitals, used for labels and navigation. */
+  .caps {
+    font-family: var(--font-caps);
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-weight: 600;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+  }
+  .link:hover {
+    color: var(--color-stamp);
+  }
+
+  /* Five dots, the section divider. */
+  .dots {
+    height: 0.3rem;
+    width: 5.5rem;
+    margin-inline: auto;
+    /* Five ink dots, one per 1.1rem. */
+    background: radial-gradient(circle, var(--color-ink) 0.15rem, transparent 0.16rem) 0 0 / 1.1rem 0.3rem repeat-x;
+  }
+
+  .rule {
+    border: 0;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  /* A bordered sheet of paper: cards, panels, forms. */
+  .sheet {
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius);
+  }
+  .sheet-lift {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .sheet-lift:hover,
+  .sheet-lift:focus-within {
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--color-ink);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-caps);
+    font-weight: 600;
+    font-size: 0.74rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-stamp);
+    border-color: var(--color-stamp);
+    color: var(--color-paper);
+  }
+  .btn[aria-pressed="true"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: var(--color-ink-soft);
+    opacity: 0.8;
+  }
+  .field:focus {
+    outline: none;
+    box-shadow: 4px 4px 0 var(--color-ink);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 999px;
+    font-family: var(--font-caps);
+    font-weight: 600;
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  /* A slightly crooked rubber stamp. */
+  .stamp {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border: 2px solid var(--color-stamp);
+    border-radius: var(--radius);
+    color: var(--color-stamp);
+    font-family: var(--font-caps);
+    font-weight: 700;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    transform: rotate(-3deg);
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 999px;
+    flex: none;
+  }
+
+  /* Photos print in black and white and return to color on hover. */
+  .photo {
+    filter: grayscale(1) contrast(1.08);
+    transition: filter 0.3s ease;
+  }
+  .photo-frame:hover .photo,
+  .photo-frame:focus-within .photo {
+    filter: none;
+  }
+
+  .notice {
+    border: 2px solid var(--color-stamp);
+    border-radius: var(--radius);
+    color: var(--color-stamp);
+    padding: 0.6rem 0.8rem;
+    font-size: 0.92rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
